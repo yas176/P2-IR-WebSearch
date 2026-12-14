@@ -1,0 +1,5 @@
+C1 Climate action plan to cut greenhouse gas emissions, improve building energy efficiency and build climate resilience on campus. This test seed passage describes goals targets and actions for the climate area number 1.
+C2 Climate action plan to cut greenhouse gas emissions, improve building energy efficiency and build climate resilience on campus. This test seed passage describes goals targets and actions for the climate area number 2.
+C3 Climate action plan to cut greenhouse gas emissions, improve building energy efficiency and build climate resilience on campus. This test seed passage describes goals targets and actions for the climate area number 3.
+C4 Climate action plan to cut greenhouse gas emissions, improve building energy efficiency and build climate resilience on campus. This test seed passage describes goals targets and actions for the climate area number 4.
+C5 Climate action plan to cut greenhouse gas emissions, improve building energy efficiency and build climate resilience on campus. This test seed passage describes goals targets and actions for the climate area number 5.

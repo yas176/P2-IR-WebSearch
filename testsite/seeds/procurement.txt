@@ -1,0 +1,5 @@
+P1 Procurement policy: purchasing from suppliers with sustainability criteria, contracts, vendors and university merchandise. This test seed passage describes goals targets and actions for the procurement area number 1.
+P2 Procurement policy: purchasing from suppliers with sustainability criteria, contracts, vendors and university merchandise. This test seed passage describes goals targets and actions for the procurement area number 2.
+P3 Procurement policy: purchasing from suppliers with sustainability criteria, contracts, vendors and university merchandise. This test seed passage describes goals targets and actions for the procurement area number 3.
+P4 Procurement policy: purchasing from suppliers with sustainability criteria, contracts, vendors and university merchandise. This test seed passage describes goals targets and actions for the procurement area number 4.
+P5 Procurement policy: purchasing from suppliers with sustainability criteria, contracts, vendors and university merchandise. This test seed passage describes goals targets and actions for the procurement area number 5.

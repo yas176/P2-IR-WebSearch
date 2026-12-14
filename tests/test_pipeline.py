@@ -1,0 +1,47 @@
+"""End-to-end test on the closed test set. Run: python tests/test_pipeline.py"""
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "src"), str(ROOT / "testsite")]
+from serve import make_server   # noqa: E402
+
+server = make_server(0)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+base = f"http://127.0.0.1:{server.server_address[1]}/index.html"
+out = Path(tempfile.mkdtemp())
+
+
+def run(script, *args):
+    subprocess.run([sys.executable, str(ROOT / "src" / script), "--out", str(out), *args], check=True)
+
+
+def crawl(n):
+    run("crawler.py", "--max-files", str(n), "--seed-url", base, "--allow-domain", "127.0.0.1", "--delay", "0")
+    return json.loads((out / "jmsb-index.json").read_text(encoding="utf-8"))
+
+
+small = crawl(3)
+assert small["crawl"]["stats"]["files downloaded"] == 3, "upper bound not respected"
+index = crawl(100)
+names = {d["url"].rsplit("/", 1)[-1] for d in index["docs"].values()}
+for banned in ("secret.html", "secret2.html", "noindex.html", "header-noindex.html", "never.html",
+               "rel-hidden.html", "french.html"):
+    assert banned not in names, banned + " must not be indexed"
+assert "from-noindex.html" in names, "links on a noindex page may still be followed"
+assert len(names) == len(index["docs"]) == 8
+run("collections_build.py")
+assert not (out / "tmp_text").exists(), "temporary page texts must be deleted after the collections are saved"
+run("classify.py", "--seeds", str(ROOT / "testsite" / "seeds"))
+for k in (1, 2, 5, 10):          # the 6-page test site is too small for k=20: that run is skipped
+    assert (out / f"k{k}" / "results.md").exists()
+assert not (out / "k20").exists()
+assert (out / "k10" / "booster_pages.csv").exists()
+server.shutdown()
+shutil.rmtree(out)
+print("ALL TESTS PASSED")
