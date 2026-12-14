@@ -26,10 +26,11 @@ SKIP_EXT = (".pdf", ".jpg", ".jpeg", ".png", ".gif", ".svg", ".webp", ".ico", ".
 
 
 class Crawler:
-    def __init__(self, seed_url, max_files, allow_domain="concordia.ca", delay=1.0, out="output"):
+    def __init__(self, seed_url, max_files, allow_domain="concordia.ca", delay=1.0, out="output", prefer=()):
         if max_files < 1:
             raise ValueError("max_files must be at least 1")
         self.seed_url, self.max_files = seed_url, max_files
+        self.prefer = tuple(k.lower() for k in prefer)    # URLs containing one of these are visited first
         self.domain, self.delay = allow_domain.lower(), delay
         self.out = Path(out)
         self.cache = self.out / "tmp_text"           # temporary page text, only for saving collections
@@ -44,7 +45,7 @@ class Crawler:
         self.log = []
         self.hashes = set()
 
-    # ---------- URL handling ----------
+    #  URL handling 
     def normalize(self, base, href):
         try:
             p = urlsplit(urljoin(base, href.strip()))
@@ -56,11 +57,14 @@ class Crawler:
         # drop fragments and query strings (avoids duplicate pages and crawler traps)
         return urlunsplit((p.scheme, netloc, p.path or "/", "", ""))
 
+    def preferred(self, url):
+        return any(k in url.lower() for k in self.prefer)
+
     def in_domain(self, url):
         host = urlsplit(url).hostname or ""
         return host == self.domain or host.endswith("." + self.domain)
 
-    # ---------- robot exclusion ----------
+    #robot exclusion
     def rules_for(self, url):
         p = urlsplit(url)
         root = f"{p.scheme}://{p.netloc}"
@@ -89,7 +93,7 @@ class Crawler:
             time.sleep(pause)
         self.last_hit[host] = time.time()
 
-    # ---------- fetching ----------
+    #fetching
     def fetch(self, url):
         """Follow redirects by hand so every hop is checked against domain and robots rules."""
         for _ in range(6):
@@ -117,7 +121,7 @@ class Crawler:
             return url, r.content, r.headers
         return None
 
-    # ---------- parsing ----------
+    #parsing
     @staticmethod
     def robot_directives(soup, headers):
         found = set()
@@ -145,11 +149,11 @@ class Crawler:
 
     def crawl(self):
         start = self.normalize(self.seed_url, "")
-        queue, self.visited = deque([start]), {start}
+        queue, priority, self.visited = deque([start]), deque(), {start}
         downloaded = 0
         try:
-            while queue and downloaded < self.max_files:
-                url = queue.popleft()
+            while (priority or queue) and downloaded < self.max_files:
+                url = (priority or queue).popleft()          # preferred URLs first, otherwise breadth-first
                 try:
                     result = self.fetch(url)
                 except requests.RequestException as e:
@@ -170,7 +174,7 @@ class Crawler:
                         if (link and link not in self.visited and self.in_domain(link)
                                 and not urlsplit(link).path.lower().endswith(SKIP_EXT)):
                             self.visited.add(link)
-                            queue.append(link)
+                            (priority if self.preferred(link) else queue).append(link)
                 lang = (soup.html.get("lang") or "") if soup.html else ""
                 if "noindex" in directives:
                     self.stats["not indexed: noindex"] += 1
@@ -190,7 +194,7 @@ class Crawler:
                 with gzip.open(self.cache / f"{doc_id}.gz", "wt", encoding="utf-8") as f:
                     f.write(text)
                 if downloaded % 50 == 0:
-                    print(f"downloaded {downloaded}/{self.max_files}, indexed {doc_id}, queued {len(queue)}")
+                    print(f"downloaded {downloaded}/{self.max_files}, indexed {doc_id}, queued {len(queue) + len(priority)}")
         except KeyboardInterrupt:
             print("Interrupted: saving what has been indexed so far.")
         self.stats["files downloaded"] = downloaded
@@ -205,17 +209,19 @@ def main():
     ap.add_argument("--allow-domain", default="concordia.ca")
     ap.add_argument("--delay", type=float, default=1.0, help="minimum seconds between requests to a host")
     ap.add_argument("--out", default="output")
+    ap.add_argument("--prefer", nargs="*", default=[], metavar="WORD",
+                    help="visit URLs containing one of these words first (e.g. jmsb sustainab); still inside the domain")
     ap.add_argument("--no-protect", action="store_true", help="let query words become stop words")
     a = ap.parse_args()
     if a.max_files < 1:
         ap.error("--max-files must be at least 1")
 
-    crawler = Crawler(a.seed_url, a.max_files, a.allow_domain, a.delay, a.out)
+    crawler = Crawler(a.seed_url, a.max_files, a.allow_domain, a.delay, a.out, a.prefer)
     builder = crawler.crawl()
     if not builder.docs:
         raise SystemExit(f"Nothing indexed. Statistics: {dict(crawler.stats)}")
     index, stats = builder.finalize(protect_queries=not a.no_protect)
-    index["crawl"] = {"seed": a.seed_url, "max_files": a.max_files, "date": time.strftime("%Y-%m-%d"),
+    index["crawl"] = {"seed": a.seed_url, "max_files": a.max_files, "prefer": a.prefer, "date": time.strftime("%Y-%m-%d"),
                       "stats": dict(crawler.stats)}
     save_index(index, Path(a.out) / "jmsb-index.json")
     (Path(a.out) / "crawl_log.json").write_text(json.dumps(crawler.log, indent=1), encoding="utf-8")

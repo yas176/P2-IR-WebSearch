@@ -3,3 +3,5 @@ output/
 __pycache__/
 *.zip
 plan.pdf
+notes.txt
+output_crawl1000/

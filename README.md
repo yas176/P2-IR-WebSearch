@@ -2,7 +2,7 @@
 
 Windows PowerShell, Python 3.12. 
 
-## 0. Setup
+## Setup
 ```
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
@@ -14,10 +14,11 @@ python tests/test_pipeline.py        # closed test set (local fake site); must e
 Smallest useful run first, then the real one. `--max-files` is mandatory.
 ```
 python src/crawler.py --max-files 20
-python src/crawler.py --max-files 1000 --delay 1.0
+python src/crawler.py --max-files 1000 --delay 1.0 --prefer jmsb sustainab
 ```
 Parameters: `--seed-url` (default https://www.concordia.ca/jmsb.html), `--allow-domain` (concordia.ca),
 `--delay` (seconds between requests, raised automatically to a robots.txt Crawl-delay),
+`--prefer WORD ...` (visit URLs containing these words first, e.g. `--prefer jmsb sustainab`; still inside the domain),
 `--out` (output), `--no-protect` (let the six query words be removed as stop words).
 Writes `output/jmsb-index.json` (index, stop words, compression table) and `output/crawl_log.json`.
 

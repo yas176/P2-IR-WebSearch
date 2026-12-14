@@ -21,13 +21,16 @@ def run(script, *args):
     subprocess.run([sys.executable, str(ROOT / "src" / script), "--out", str(out), *args], check=True)
 
 
-def crawl(n):
-    run("crawler.py", "--max-files", str(n), "--seed-url", base, "--allow-domain", "127.0.0.1", "--delay", "0")
+def crawl(n, *extra):
+    run("crawler.py", "--max-files", str(n), "--seed-url", base, "--allow-domain", "127.0.0.1", "--delay", "0", *extra)
     return json.loads((out / "jmsb-index.json").read_text(encoding="utf-8"))
 
 
 small = crawl(3)
 assert small["crawl"]["stats"]["files downloaded"] == 3, "upper bound not respected"
+# --prefer: with only 2 files allowed, the preferred page must be visited right after the start page
+pref = crawl(2, "--prefer", "biodiversity")
+assert any(d["url"].endswith("biodiversity.html") for d in pref["docs"].values()), "--prefer not applied"
 index = crawl(100)
 names = {d["url"].rsplit("/", 1)[-1] for d in index["docs"].values()}
 for banned in ("secret.html", "secret2.html", "noindex.html", "header-noindex.html", "never.html",
