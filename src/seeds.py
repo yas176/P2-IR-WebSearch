@@ -1,11 +1,11 @@
 """Cut the five action areas (FOOD, WASTE, CLIMATE, PROCUREMENT, BIODIVERSITY) out of the
 Sustainability Action Plan 2026-30 PDF into seeds/<area>.txt.
 
-Layout of the PDF : each area starts on a page whose first line is the area name and
+Layout of the PDF (checked by hand): each area starts on a page whose first line is the area name and
 that has a TARGETS list. The left column holds the introduction and the targets, the right-hand table
 holds the themes and the planned actions. Climate continues on the next page (table only).
 The "Plan Details" tables at the end repeat the same actions with lead departments and start years;
-they are not part of the seeds.
+they are not part of the seeds. Always compare the five files with the PDF afterwards.
 """
 import argparse
 import re
@@ -14,7 +14,7 @@ from pathlib import Path
 import pdfplumber   # https://github.com/jsvine/pdfplumber
 
 AREAS = ["FOOD", "WASTE", "CLIMATE", "PROCUREMENT", "BIODIVERSITY"]
-SPLIT_X = 300       
+SPLIT_X = 300       # points; left column (text) | right column (strategy table) on a 612-point page
 
 
 def undouble(s):

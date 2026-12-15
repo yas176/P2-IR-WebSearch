@@ -22,12 +22,14 @@ def search(index, query):
     return sorted(set.intersection(*sets), key=int)
 
 
-def save(index, out, name, ids):
+def save(index, out, name, ids, with_texts):
     folder = out / "collections" / name
+    if with_texts:
+        shutil.rmtree(folder, ignore_errors=True)      # no stale pages from an earlier run
     folder.mkdir(parents=True, exist_ok=True)
     pages = [{"id": i, "url": index["docs"][i]["url"], "title": index["docs"][i]["title"]} for i in ids]
     (folder / "pages.json").write_text(json.dumps(pages, indent=1, ensure_ascii=False), encoding="utf-8")
-    for i in ids:                                      # save the retrieved pages' text
+    for i in ids if with_texts else []:                # save the retrieved pages' text
         cached = out / "tmp_text" / f"{i}.gz"
         if cached.exists():
             with gzip.open(cached, "rt", encoding="utf-8") as f:
@@ -40,10 +42,17 @@ def main():
     ap.add_argument("--extra", nargs="*", default=EXTRA)
     ap.add_argument("--jmsb-only", action="store_true",
                     help="only retrieve pages whose URL path contains /jmsb (default: every crawled page)")
-    ap.add_argument("--keep-temp", action="store_true", help="keep the temporary page texts in output/tmp_text")
+    ap.add_argument("--keep-temp", action="store_true",
+                    help="keep the temporary page texts in output/tmp_text (needed to run this script more than once)")
+    ap.add_argument("--no-texts", action="store_true", help="only rewrite pages.json, leave saved page texts untouched")
     a = ap.parse_args()
     out = Path(a.out)
     index = load_index(out / "jmsb-index.json")
+    with_texts = not a.no_texts
+    if with_texts and not (out / "tmp_text").exists():
+        raise SystemExit("output/tmp_text is missing: it is deleted after the first run unless --keep-temp is used, "
+                         "so the page texts cannot be saved again. Run crawler.py again (and use --keep-temp here), "
+                         "or pass --no-texts to rewrite only the page lists.")
     if a.jmsb_only:
         index["docs"] = {i: d for i, d in index["docs"].items() if "/jmsb" in d["url"].lower()}
         keep = set(index["docs"])
@@ -52,10 +61,10 @@ def main():
 
     results = {q: search(index, q) for q in QUERIES}
     for q, ids in results.items():
-        save(index, out, q, ids)
+        save(index, out, q, ids, with_texts)
     times = Counter(i for ids in results.values() for i in ids)
     mine = sorted(times, key=int)
-    save(index, out, "My-collection", mine)
+    save(index, out, "My-collection", mine, with_texts)
 
     jmsb = lambda ids: sum("/jmsb" in index["docs"][i]["url"] for i in ids)
     lines = ["| query | pages | under /jmsb | also returned by another query |", "|---|---|---|---|"]
@@ -76,7 +85,7 @@ def main():
     report = "\n".join(lines)
     (out / "query_summary.md").write_text(report + "\n", encoding="utf-8")
     print(report)
-    if not a.keep_temp:                                # page texts were only needed to save the collections
+    if not a.keep_temp and with_texts:                                # page texts were only needed to save the collections
         shutil.rmtree(out / "tmp_text", ignore_errors=True)
 
 

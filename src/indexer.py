@@ -1,4 +1,4 @@
-"""Streaming (SPIMI-style, single pass, in memory) inverted index with Project 1 compression."""
+"""Streaming single-pass in-memory inverted index (tokens are added as each page arrives) with Project 1 compression."""
 import json
 from collections import Counter, defaultdict
 

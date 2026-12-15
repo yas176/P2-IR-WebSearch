@@ -40,8 +40,19 @@ assert "from-noindex.html" in names, "links on a noindex page may still be follo
 assert len(names) == len(index["docs"]) == 8
 run("collections_build.py")
 assert not (out / "tmp_text").exists(), "temporary page texts must be deleted after the collections are saved"
+saved = sorted(p.name for p in (out / "collections" / "My-collection").glob("*.txt"))
+assert saved, "page texts must be saved in the collections"
+again = subprocess.run([sys.executable, str(ROOT / "src" / "collections_build.py"), "--out", str(out)], capture_output=True)
+assert again.returncode != 0, "a second run without tmp_text must refuse instead of wiping the saved page texts"
+assert saved == sorted(p.name for p in (out / "collections" / "My-collection").glob("*.txt"))
 run("classify.py", "--seeds", str(ROOT / "testsite" / "seeds"))
-for k in (1, 2, 5, 10):          # the 6-page test site is too small for k=20: that run is skipped
+run("classify.py", "--seeds", str(ROOT / "testsite" / "seeds"), "--weights", "uniform")
+assert (out / "k1_uniform" / "results.md").exists() and (out / "k1" / "results.md").exists()
+run("classify.py", "--seeds", str(ROOT / "testsite" / "seeds"), "--booster", "incremental")
+run("classify.py", "--seeds", str(ROOT / "testsite" / "seeds"), "--booster", "incremental", "--grow", "until-k")
+assert (out / "k10_inc" / "results.md").exists() and (out / "k10_inc_untilk" / "results.md").exists()
+assert (out / "k10" / "results.md").exists() and not (out / "k1_inc").exists()
+for k in (1, 2, 3, 5, 10):          # the 6-page test site is too small for k=20: that run is skipped
     assert (out / f"k{k}" / "results.md").exists()
 assert not (out / "k20").exists()
 assert (out / "k10" / "booster_pages.csv").exists()
