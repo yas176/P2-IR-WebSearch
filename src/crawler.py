@@ -45,7 +45,7 @@ class Crawler:
         self.log = []
         self.hashes = set()
 
-    # ---------- URL handling ----------
+    #URL handling
     def normalize(self, base, href):
         try:
             p = urlsplit(urljoin(base, href.strip()))
@@ -64,7 +64,7 @@ class Crawler:
         host = urlsplit(url).hostname or ""
         return host == self.domain or host.endswith("." + self.domain)
 
-    # ---------- robot exclusion ----------
+    #robot exclusion
     def rules_for(self, url):
         p = urlsplit(url)
         root = f"{p.scheme}://{p.netloc}"
@@ -93,7 +93,7 @@ class Crawler:
             time.sleep(pause)
         self.last_hit[host] = time.time()
 
-    # ---------- fetching ----------
+    # fetching
     def fetch(self, url):
         """Follow redirects by hand so every hop is checked against domain and robots rules."""
         for _ in range(6):
@@ -121,7 +121,7 @@ class Crawler:
             return url, r.content, r.headers
         return None
 
-    # ---------- parsing ----------
+    #parsing
     @staticmethod
     def robot_directives(soup, headers):
         found = set()
